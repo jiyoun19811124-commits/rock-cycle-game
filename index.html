@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>암석순환최최종(송산이)</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>암석 순환 마스터</title>
+    <style>
+        :root { --primary: #3498db; --secondary: #2ecc71; --accent: #e74c3c; --bg: #f4f7f6; }
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: var(--bg); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        .app-container { max-width: 500px; width: 100%; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h1 { font-size: 1.4rem; color: #2c3e50; margin: 0; text-align: center; }
+        
+        .score-board { display: flex; justify-content: space-between; align-items: center; background: #e3f2fd; padding: 8px 15px; border-radius: 15px; margin: 10px 0; border: 1px solid #bbdefb; }
+        .best-label { color: #0d47a1; font-size: 0.9rem; font-weight: bold; }
+        .btn-clear { background: #1976d2; color: white; border: none; padding: 4px 8px; border-radius: 5px; font-size: 0.7rem; cursor: pointer; }
+
+        #timer-display { font-size: 1.2rem; font-weight: bold; color: var(--accent); text-align: center; margin: 5px 0; padding: 5px; border: 2px solid var(--accent); border-radius: 10px; }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .card { background: #fff; border: 2px solid #eee; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.2s; position: relative; }
+        .card:active { transform: scale(0.95); background: #f9f9f9; }
+        .card .icon { font-size: 1.8rem; }
+        .card .label { font-size: 0.8rem; font-weight: bold; margin-top: 5px; color: #34495e; }
+        .card.selected-once { border-color: var(--secondary); background: #fafffa; } /* 한 번이라도 쓴 단어 표시 */
+
+        .path-box { background: #f9f9f9; border: 1px dashed #cbd5e0; border-radius: 12px; padding: 15px; min-height: 60px; margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; }
+        .path-tag { background: var(--primary); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+        .path-tag::after { content: " ✕"; font-size: 0.7rem; opacity: 0.7; }
+        .arrow { color: #bdc3c7; font-weight: bold; }
+
+        .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; color: white; font-size: 1rem; }
+        .btn-check { background: var(--secondary); }
+        .btn-reset { background: var(--accent); }
+        
+        #result { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; background: #fffde7; border: 1px solid #fff59d; }
+        .score-text { font-size: 1.8rem; font-weight: bold; color: #f39c12; text-align: center; }
+        .tip { font-size: 0.8rem; color: #666; text-align: center; margin-top: 10px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>🚀 암석 순환 챌린지</h1>
+    
+    <div class="score-board">
+        <span class="best-label">🏆 최고 기록: <span id="high-score">0</span>점</span>
+        <button class="btn-clear" onclick="clearBestScore()">초기화</button>
+    </div>
+    
+    <div id="timer-display">남은 시간: 60초</div>
+    <div class="tip">💡 <b>팁:</b> 똑같은 반복은 점수가 낮아요!<br>모든 단어를 골고루 사용해 복잡한 순환을 만드세요!</div>
+
+    <div class="grid" id="menu"></div>
+    <div class="path-box" id="path-display"></div>
+
+    <div class="btns">
+        <button class="btn-check" onclick="checkResult()">결과 확인</button>
+        <button class="btn-reset" onclick="resetGame()">다시 시작</button>
+    </div>
+
+    <div id="result">
+        <div id="score-val" class="score-text">0점</div>
+        <div id="bonus-info" style="font-size:0.9rem; text-align:center; color:#27ae60; margin: 10px 0;"></div>
+        <div id="log-val" style="font-size:0.85rem; max-height: 150px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<script>
+    const items = {
+        "마그마": "🌋", "식음": "❄️", "화성암": "🪨",
+        "풍화침식": "🌧️", "퇴적물": "🏖️", "퇴적암": "🧱",
+        "열과압력": "♨️", "변성암": "💎", "녹음": "🔥"
+    };
+
+    const rules = {
+        "마그마": ["식음"], "식음": ["화성암"], "화성암": ["풍화침식", "열과압력", "녹음"],
+        "풍화침식": ["퇴적물"], "퇴적물": ["퇴적암"], "퇴적암": ["풍화침식", "열과압력", "녹음"],
+        "열과압력": ["변성암"], "변성암": ["풍화침식", "녹음"], "녹음": ["마그마"]
+    };
+
+    let userSelection = [];
+    let timeLeft = 60;
+    let timerInterval;
+    let isGameOver = false;
+
+    function loadHighScore() {
+        const savedScore = localStorage.getItem('rockCycleBestScore_V2') || 0;
+        document.getElementById('high-score').innerText = savedScore;
+    }
+
+    function clearBestScore() {
+        if(confirm("기록을 지우시겠습니까?")) {
+            localStorage.removeItem('rockCycleBestScore_V2');
+            loadHighScore();
+            resetGame();
+        }
+    }
+
+    window.onload = () => {
+        loadHighScore();
+        initMenu();
+        startTimer();
+    };
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 60;
+        isGameOver = false;
+        document.getElementById('timer-display').innerText = `남은 시간: ${timeLeft}초`;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-display').innerText = `남은 시간: ${timeLeft}초`;
+            if (timeLeft <= 0) { clearInterval(timerInterval); isGameOver = true; checkResult(); }
+        }, 1000);
+    }
+
+    function initMenu() {
+        const menu = document.getElementById('menu');
+        menu.innerHTML = '';
+        const keys = Object.keys(items).sort(() => Math.random() - 0.5);
+        keys.forEach(name => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.id = `card-${name}`;
+            div.innerHTML = `<span class="icon">${items[name]}</span><span class="label">${name}</span>`;
+            div.onclick = () => { if(!isGameOver) { userSelection.push(name); renderPath(); updateCardVisuals(); } };
+            menu.appendChild(div);
+        });
+    }
+
+    function updateCardVisuals() {
+        Object.keys(items).forEach(name => {
+            const card = document.getElementById(`card-${name}`);
+            if (userSelection.includes(name)) card.classList.add('selected-once');
+            else card.classList.remove('selected-once');
+        });
+    }
+
+    function renderPath() {
+        const display = document.getElementById('path-display');
+        display.innerHTML = userSelection.length === 0 ? '<span style="color:#999; font-size:0.8rem;">단어를 클릭하세요!</span>' : '';
+        userSelection.forEach((name, i) => {
+            const span = document.createElement('span');
+            span.className = 'path-tag';
+            span.innerText = name;
+            span.onclick = (e) => { e.stopPropagation(); if(!isGameOver) { userSelection.splice(i, 1); renderPath(); updateCardVisuals(); } };
+            display.appendChild(span);
+            if (i < userSelection.length - 1) {
+                const arrow = document.createElement('span');
+                arrow.className = 'arrow'; arrow.innerText = '→'; display.appendChild(arrow);
+            }
+        });
+    }
+
+    function checkResult() {
+        clearInterval(timerInterval);
+        isGameOver = true;
+        if (userSelection.length < 2) return;
+
+        let totalScore = 0;
+        let log = "";
+        let usedConnections = new Set(); // 이미 점수를 받은 연결 저장
+        let uniqueNodes = new Set(userSelection); // 사용된 고유 단어들
+
+        for (let i = 0; i < userSelection.length - 1; i++) {
+            const cur = userSelection[i];
+            const next = userSelection[i+1];
+            const connKey = `${cur}->${next}`;
+
+            if (rules[cur].includes(next)) {
+                if (!usedConnections.has(connKey)) {
+                    // 처음 발견한 새로운 연결
+                    totalScore += 30;
+                    usedConnections.add(connKey);
+                    log += `<div style="color:green">✨ 신규 연결: ${cur}→${next} (+30)</div>`;
+                } else {
+                    // 이미 했던 연결 반복
+                    totalScore += 5;
+                    log += `<div style="color:#888">♻️ 반복 연결: ${cur}→${next} (+5)</div>`;
+                }
+            } else {
+                totalScore -= 15;
+                log += `<div style="color:red">❌ 잘못된 연결: ${cur}→${next} (-15)</div>`;
+            }
+        }
+
+        // 보너스: 고유 단어 발견 점수 (모든 종류를 다 써보게 유도)
+        const nodeDiscoveryBonus = uniqueNodes.size * 20;
+        totalScore += nodeDiscoveryBonus;
+
+        // 최종 점수 보정 (다양성 배수: 9개 다 쓰면 점수 대폭 상승)
+        const diversityMultiplier = 1 + (uniqueNodes.size / 10); 
+        totalScore = Math.round(totalScore * diversityMultiplier);
+
+        if (totalScore < 0) totalScore = 0;
+
+        const currentBest = parseInt(localStorage.getItem('rockCycleBestScore_V2') || 0);
+        if (totalScore > currentBest) {
+            localStorage.setItem('rockCycleBestScore_V2', totalScore);
+            document.getElementById('high-score').innerText = totalScore;
+        }
+
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('score-val').innerText = `${totalScore}점`;
+        document.getElementById('bonus-info').innerHTML = `
+            고유 단어 ${uniqueNodes.size}개 사용 보너스 (+${nodeDiscoveryBonus})<br>
+            다양성 가산점 x${diversityMultiplier.toFixed(1)} 적용!
+        `;
+        document.getElementById('log-val').innerHTML = log;
+    }
+
+    function resetGame() {
+        userSelection = [];
+        document.getElementById('result').style.display = 'none';
+        renderPath();
+        initMenu();
+        updateCardVisuals();
+        startTimer();
+    }
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
